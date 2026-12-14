@@ -15,15 +15,15 @@ upstream PCG bug or assess random-generator quality.
 
 ## A two-minute exercise
 
-1. Compare the starting states, outputs and next states on call 1.
-   Predict which pair will differ when you choose **Run next call**.
-2. Choose **Try 0 and 1**. The starting state is 0 and the increment is 1.
-   After call 1, A carries 1 forward and B carries 0. Their second outputs
-   still match. On call 3, A outputs 3837872008 and B outputs 0.
-3. Change **Display** to hexadecimal. The first differing A output now
-   reads `0xe4c14788`. Changing the base keeps every recorded value and
-   leaves your typed input unchanged.
-4. Use **Previous** or select a number under **Review recorded calls**.
+1. Choose **Try 0 and 1**. On call 1 both outputs are zero.
+   A carries 1 into the next call and B carries 0.
+2. Choose **Run next call** once. On call 2 both outputs are still zero,
+   even though the starting states differ. Predict the third output.
+3. Choose **Run next call** again. On call 3, A outputs 3837872008 and
+   B outputs 0. This is the first time the outputs differ.
+4. Set **Display** to hexadecimal. A now reads `0xe4c14788`. The history
+   still contains three calls. Changing the base leaves your typed input intact.
+5. Use **Previous** or select a number under **Review recorded calls**.
    The markers show the first differences across the calls you have
    recorded. You can revisit those steps without extending the sequence.
    **Reset example** restores the initial classroom example in hexadecimal.

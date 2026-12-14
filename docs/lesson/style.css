@@ -209,6 +209,10 @@ footer { border-top: 1px solid var(--rule); padding-block: 24px; font-size: 13px
 }
 [hidden] { display: none !important }
 
+/* Decimal states need a full value row in narrow, paired columns. */
+@media (min-width: 641px) and (max-width: 960px) {
+  .model dl > div { display: grid; grid-template-columns: minmax(0, 1fr) }
+}
 @media (max-width: 850px) {
   .intro { grid-template-columns: 1fr; gap: 13px }
   .lead { max-width: 64ch }

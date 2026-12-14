@@ -52,6 +52,14 @@ async function journey(browser, width) {
   await key('next');
   assert.equal(await text('first-output'), 'Call 3');
   assert.equal(await text('original-return'), '3837872008');
+  assert.equal(await text('edited-return'), '0');
+  assert.equal(await field('previous').isEnabled(), true);
+  if (width > 640) {
+    for (const field of ['before','return','state','increment']) {
+      const top = id => page.locator('#'+id+'-'+field).evaluate(el => el.getBoundingClientRect().top);
+      assert.ok(Math.abs(await top('original') - await top('edited')) < 1, field+' alignment');
+    }
+  }
   await field('base').selectOption('16');
   assert.equal((await text('original-return')).toLowerCase(), '0xe4c14788');
   await page.locator('.history > summary').press('Enter');
