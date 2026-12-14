@@ -1,5 +1,7 @@
 # Browser state lesson
 
+[Open the PCG32 sequence lesson](https://nazeeh111.github.io/Rewynth/lesson/)
+
 This static lesson runs Rewynth's recovered PCG32 transition and its deliberate
 lost-store edit. Both are actual C exports compiled to WebAssembly. Each click
 passes that model's complete post-state into its next call. Decimal and hex
@@ -10,6 +12,31 @@ or issue fresh solver queries. Use the [local workbench](../../README.md#run-it)
 for fresh recovery and solver comparisons; imported artifacts remain analysis
 data. The example does not demonstrate an
 upstream PCG bug or assess random-generator quality.
+
+## A two-minute exercise
+
+1. Compare the starting states, outputs and next states on call 1.
+   Predict which pair will differ when you choose **Run next call**.
+2. Choose **Try 0 and 1**. The starting state is 0 and the increment is 1.
+   After call 1, A carries 1 forward and B carries 0. Their second outputs
+   still match. On call 3, A outputs 3837872008 and B outputs 0.
+3. Change **Display** to hexadecimal. The first differing A output now
+   reads `0xe4c14788`. Changing the base keeps every recorded value and
+   leaves your typed input unchanged.
+4. Use **Previous** or select a number under **Review recorded calls**.
+   The markers show the first differences across the calls you have
+   recorded. You can revisit those steps without extending the sequence.
+   **Reset example** restores the initial classroom example in hexadecimal.
+
+The strip compares A and B on each of up to 16 calls. An equals sign
+means the pair agrees, a crossed equals sign means it differs, and a
+blank marks a call you have yet to run. If you change the starting numbers,
+use unsigned integers between 0 and 18446744073709551615 in decimal or
+`0x` hexadecimal. Invalid entries preserve the last complete comparison.
+
+These are finite examples. The 32-bit output depends on the state at
+the start of a call. Distinct 64-bit states can yield an identical
+output. See Melissa O'Neill’s [PCG32 description](https://www.pcg-random.org/using-pcg-c-basic.html).
 
 ## Preview
 
@@ -23,6 +50,15 @@ Open `http://127.0.0.1:8000/lesson/`. There are no external scripts, fonts,
 accounts or model services. A modern browser with WebAssembly, BigInt and Web
 Crypto is required; use loopback or HTTPS. Failed model loads leave the controls
 disabled and show an error rather than substituted results.
+
+## Check the lesson interface
+
+From the checkout root, run `node --test tests/lesson.test.mjs` with
+Node.js 22 or newer to exercise the presentation with fixed classroom
+values. The focused [browser test](../../tests/lesson.browser.cjs)
+checks the static lesson in Chrome at 320, 390, 768 and 1280 pixels on
+lesson pull requests. It uses keyboard input, changes bases and checks
+recovery after an invalid number.
 
 ## Reproduce the models
 

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f3f5f8">
-  <meta name="description" content="A Rewynth state lesson: run two recovered PCG32 models, drop one state update, and see why matching returns can hide a bad edit.">
-  <title>Same return, different state · Rewynth</title>
+  <meta name="description" content="Compare two PCG32 sequences one step at a time. See the first change in state, then find the first change in output.">
+  <title>Same output, different state · Rewynth</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -16,44 +16,111 @@
   </header>
   <main class="shell">
     <section class="intro" aria-labelledby="title">
-      <p class="eyebrow">A STATE TRANSITION LESSON</p>
-      <h1 id="title">Same return.<br><em>Different next state.</em></h1>
-      <p class="lead">Drop one state update from a recovered PCG32 model. The first return still matches. Run the next call and see what that test missed.</p>
-      <p class="scope">Runs the exported C models in your browser. Fresh ARM64 recovery and solver queries require the local app.</p>
+      <p class="eyebrow">PCG32 · A SEQUENCE LESSON</p>
+      <h1 id="title">Same first output.<br><em>Different next state.</em></h1>
+      <p class="lead">Both sequences start with the same number. A updates its state after each call. B keeps its starting state. When will their outputs first differ?</p>
     </section>
 
-    <section class="experiment" aria-label="Compare recovered and edited models" aria-busy="true">
-      <div class="toolbar"><span class="call" id="call-count">Loading models</span><div class="actions"><button id="next" class="primary" disabled>Run next call <span aria-hidden="true">→</span></button><button id="reset" disabled>Reset example</button></div></div>
-      <p id="load-error" class="error" role="alert" hidden></p>
+    <section class="experiment" aria-label="Step through the sequences" aria-busy="true">
+      <div class="toolbar">
+        <h2 id="call-count" tabindex="-1">Loading example</h2>
+        <label class="format">Display
+          <select id="base" disabled>
+            <option value="16">Hexadecimal</option>
+            <option value="10">Decimal</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button id="previous" disabled>Previous</button>
+          <button id="next" class="primary" disabled>Run next call</button>
+          <button id="reset" disabled>Reset example</button>
+        </div>
+      </div>
+      <div id="load-error" class="error" tabindex="-1" role="alert" hidden></div>
+      <button id="retry" hidden>Retry loading</button>
+
       <div class="comparison">
         <article class="model original" aria-labelledby="original-title">
-          <div class="model-heading"><h2 id="original-title">Recovered model</h2><span>State update kept</span></div>
-          <dl><div class="returned"><dt>Returned value</dt><dd id="original-return">—</dd></div><div class="state-row"><dt>State after the call · memory[0]</dt><dd id="original-state">—</dd></div><div class="increment"><dt>Increment · memory[1]</dt><dd id="original-increment">—</dd></div></dl>
+          <h3 id="original-title"><span>A</span> Update the state</h3>
+          <dl>
+            <div><dt>Starting state for this call</dt><dd id="original-before">—</dd></div>
+            <div class="returned"><dt>Output · 32 bits</dt><dd id="original-return">—</dd></div>
+            <div class="state-row"><dt>Next state · 64 bits</dt><dd id="original-state">—</dd></div>
+            <div class="increment"><dt>Increment</dt><dd id="original-increment">—</dd></div>
+          </dl>
         </article>
         <article class="model edited" aria-labelledby="edited-title">
-          <div class="model-heading"><h2 id="edited-title">Lost-update edit</h2><span>Old state kept</span></div>
-          <dl><div class="returned"><dt>Returned value</dt><dd id="edited-return">—</dd></div><div class="state-row"><dt>State after the call · memory[0]</dt><dd id="edited-state">—</dd></div><div class="increment"><dt>Increment · memory[1]</dt><dd id="edited-increment">—</dd></div></dl>
+          <h3 id="edited-title"><span>B</span> Keep the state</h3>
+          <dl>
+            <div><dt>Starting state for this call</dt><dd id="edited-before">—</dd></div>
+            <div class="returned"><dt>Output · 32 bits</dt><dd id="edited-return">—</dd></div>
+            <div class="state-row"><dt>Next state · 64 bits</dt><dd id="edited-state">—</dd></div>
+            <div class="increment"><dt>Increment</dt><dd id="edited-increment">—</dd></div>
+          </dl>
         </article>
       </div>
-      <div id="observation" class="observation" role="status" aria-live="polite">Loading the two compiled exports…</div>
-      <div class="edit-note"><span class="eyebrow">THE ONLY EDIT</span><code>memory[0] = x0</code><span>Keep the initial state word. Leave the return expression and increment unchanged.</span></div>
-      <p class="starting" id="starting-inputs"></p>
+      <p id="observation" class="observation" role="status" aria-atomic="true">Loading both sequences…</p>
+      <section class="trace" aria-labelledby="trace-title">
+        <div class="trace-heading">
+          <h3 id="trace-title">First differences</h3>
+          <p id="recorded">Up to 16 calls</p>
+        </div>
+        <div class="milestones">
+          <span>Next state <strong id="first-state">—</strong></span>
+          <span>Output <strong id="first-output">—</strong></span>
+        </div>
+        <div class="strip" id="strip" aria-hidden="true"></div>
+        <p class="key">= same <span>≠ different</span> · blank means unobserved</p>
+      </section>
+      <details class="history">
+        <summary>Review recorded calls</summary>
+        <div class="table-wrap">
+          <table>
+            <caption>Choose a call number to revisit its two states. Each output is computed from the starting state for that call.</caption>
+            <thead><tr><th scope="col">Call</th><th scope="col">A output</th><th scope="col">B output</th><th scope="col">Next state</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+      </details>
 
-      <details class="custom-inputs"><summary>Try different initial words</summary>
-        <p>Use decimal or hexadecimal unsigned 64-bit values. Applying them starts both models again at call one.</p>
+      <div class="challenge">
+        <div><h3>Can the first two outputs match?</h3>
+          <p>Try starting at 0 with increment 1. Predict the second output before you step forward.</p>
+        </div>
+        <button id="small" disabled>Try 0 and 1</button>
+      </div>
+      <details class="custom-inputs">
+        <summary>Choose starting numbers</summary>
+        <p id="word-help">Enter a whole number from 0 to 18446744073709551615 or use hexadecimal with <code>0x</code>. For example, <code>0x10</code> means 16. Applying starts a new comparison at call 1.</p>
         <form id="inputs" novalidate>
-          <div><label for="state-input">Initial state · x0</label><input id="state-input" name="state" value="0x853c49e6748fea9b" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="input-error"></div>
-          <div><label for="increment-input">Increment · x1</label><input id="increment-input" name="increment" value="0xda3e39cb94b95bdb" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="input-error"></div>
-          <button id="apply" disabled>Apply initial words</button>
+          <div>
+            <label for="state-input">Starting state</label>
+            <input id="state-input" name="state" value="0x853c49e6748fea9b" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="word-help state-error" disabled>
+            <p id="state-error" class="field-error" hidden></p>
+          </div>
+          <div>
+            <label for="increment-input">Increment</label>
+            <input id="increment-input" name="increment" value="0xda3e39cb94b95bdb" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="word-help increment-error" disabled>
+            <p id="increment-error" class="field-error" hidden></p>
+          </div>
+          <button id="apply" class="primary" disabled>Apply starting numbers</button>
           <p id="input-error" class="error" role="alert" hidden></p>
         </form>
       </details>
-      <details class="history"><summary>Compare the calls</summary><div class="table-wrap" tabindex="0" aria-label="Call history"><table><caption class="sr-only">Returns from the recovered model and the lost-update edit</caption><thead><tr><th scope="col">Call</th><th scope="col">Recovered return</th><th scope="col">Edited return</th><th scope="col">Post-state</th></tr></thead><tbody id="history"></tbody></table></div></details>
+      <p class="starting" id="starting-inputs"></p>
     </section>
 
     <section class="method" id="method" aria-labelledby="method-title">
-      <div><p class="eyebrow">WHAT THIS SHOWS</p><h2 id="method-title">The return is only<br>one observation.</h2></div>
-      <div class="method-copy"><p>PCG32 computes its return from the old state, then stores the state for the next call. Dropping that store can pass a return-only test while changing what happens next.</p><p>Rewynth compares the return <em>and every declared state word</em>. The included solver record finds a difference in <code>memory[0]</code> while both immediate returns agree. This is our intentional edit, not a demonstrated bug in PCG.</p>
+      <div><p class="eyebrow">HOW IT WORKS</p><h2 id="method-title">The output is only part of the story.</h2></div>
+      <div class="method-copy">
+        <p>A <strong>state</strong> is a number carried from one call to the next. PCG32 uses the starting state to produce a 32-bit output. A follows the PCG32 update. In our classroom variation, B holds the state fixed.</p>
+        <p>There are more possible 64-bit states than 32-bit outputs. Two different states can therefore give the same output. Each comparison here covers only the recorded calls.</p>
+        <details>
+          <summary>Check the example with 0 and 1</summary>
+          <p>On call 1 both start at 0 and output 0. A moves to 1 while B stays at 0. On call 2 the starting states differ, yet both still output 0. On call 3 A outputs <code>3837872008</code> and B outputs <code>0</code>.</p>
+          <p>Hexadecimal writes that same first differing output as <code>0xe4c14788</code>. Switching display changes the notation and keeps the recorded values.</p>
+          <p>Read about <a href="https://www.pcg-random.org/using-pcg-c-basic.html">PCG32 and its output</a> from the generator’s author.</p>
+        </details>
         <details><summary>Exports, evidence and limits</summary><p>The two modules are compiled from Rewynth’s actual recovered and edited C exports. The controls above run those models locally with exact 64-bit inputs. They do not execute the original ARM64 instructions or make a fresh solver query.</p><p>The recorded equality result applies to the implemented instruction model, declared two-word memory region and input domain. The finite native controls do not prove universal CPU equivalence or random-generator quality.</p><ul class="evidence"><li><a href="model/original.c">Recovered C export</a> · <a href="model/edited.c">Edited C export</a></li><li><a href="model/evidence.json">Recorded model and solver evidence</a></li><li><a href="verification/native-wasm-controls.json">Native C / Wasm controls</a> · <a href="model/manifest.json">Build manifest</a></li></ul></details>
         <a class="workbench-link" href="https://github.com/nazeeh111/Rewynth#run-it">Recover and edit your own function in the local workbench <span aria-hidden="true">↗</span></a>
       </div>
